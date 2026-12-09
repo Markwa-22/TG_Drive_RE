@@ -439,7 +439,7 @@ async function build_path(){
 	clip_path();
 	array = await eel.build_path(path)();
 	ierarhy_array = array;
-	build_sidebar();
+	await build_sidebar();
 	if (array != null){
 		await build_browser(array);
 	}
@@ -1671,9 +1671,15 @@ function init_sidebar_resizer(){
 /* --- Список корневых папок в сайдбаре --- */
 sidebar_folders_key = "";
 sidebar_building = false;
+sidebar_pending = false;
 
 async function build_sidebar(){
-	if (sidebar_building){return;}
+	if (sidebar_building){
+		/* уже строим — попросим перестроить после завершения,
+		   иначе обновление теряется и папка появится только после перезапуска */
+		sidebar_pending = true;
+		return;
+	}
 	sidebar_building = true;
 	try{
 		const root = await eel.build_path("/")();
@@ -1716,6 +1722,10 @@ async function build_sidebar(){
 	}
 	catch(e){}
 	sidebar_building = false;
+	if (sidebar_pending){
+		sidebar_pending = false;
+		await build_sidebar();
+	}
 }
 
 function update_sidebar_active(){
@@ -1755,7 +1765,9 @@ function update_status_bar(){
 }
 
 /* --- Список папок для перемещения (выпадающий список) --- */
-move_picker_key = "";
+/* Список строится заново при каждом открытии: раньше результат кэшировался по
+   именам корневых папок, поэтому новые ПОДпапки в списке не появлялись,
+   пока приложение не перезапустишь. */
 async function build_move_picker(){
 	try{
 		const select = document.getElementById('move_picker');
@@ -1763,9 +1775,6 @@ async function build_move_picker(){
 		const root = await eel.build_path("/")();
 		const folders = (root && root['folders']) ? root['folders'].filter(function(f){return f != "";}) : [];
 		const current = document.getElementById('path_str').innerHTML;
-		const key = current + "|" + folders.join("|");
-		if (key == move_picker_key){return;}
-		move_picker_key = key;
 
 		const options = [];
 		options.push({value: "/", label: "/  (" + main_text("move_root", "корень") + ")"});
