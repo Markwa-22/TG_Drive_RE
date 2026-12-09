@@ -1152,7 +1152,10 @@ def get_folder_tree():
 
 	folders = set()
 	for path, meta in entries:
-		is_dir = path.endswith("/") or bool(meta.get("is_folder"))
+		# Только настоящие папки (созданные в приложении и хранящиеся как путь).
+		# Загруженные папки-архивы (meta is_folder) — это файлы в чате, внутрь них
+		# переместить ничего нельзя, поэтому в списке назначений их быть не должно.
+		is_dir = path.endswith("/")
 		parts = [p for p in path.split("/") if p]
 		acc = ""
 		for i, part in enumerate(parts):
