@@ -1126,6 +1126,42 @@ def create_folder(path):
 	with open('path.bd', 'a', encoding = 'utf-8') as file:
 		file.write(json.dumps([path], ensure_ascii=False) + "\n")
 
+@eel.expose
+def get_folder_tree():
+	"""Все папки хранилища одним списком (полное дерево, любой уровень вложенности).
+
+	Нужна для выпадающего списка «Куда переместить?»: раньше он собирался
+	запросами по одной папке и видел только два уровня, поэтому свежесозданная
+	подпапка не попадала в список.
+	"""
+	entries = []
+	try:
+		with open('path.bd', 'r', encoding='utf-8') as file:
+			for line in file:
+				line = line.strip()
+				if not line:
+					continue
+				try:
+					obj = json.loads(line)
+				except Exception:
+					continue
+				meta = obj[1] if len(obj) > 1 and isinstance(obj[1], dict) else {}
+				entries.append((obj[0], meta))
+	except Exception:
+		return []
+
+	folders = set()
+	for path, meta in entries:
+		is_dir = path.endswith("/") or bool(meta.get("is_folder"))
+		parts = [p for p in path.split("/") if p]
+		acc = ""
+		for i, part in enumerate(parts):
+			acc += "/" + part
+			if i < len(parts) - 1 or is_dir:
+				folders.add(acc + "/")
+	return sorted(folders, key=lambda value: value.lower())
+
+
 def path_index(path, PATH=None):
 	"""Индекс записи в path.bd.
 	Папки в базе хранятся с завершающим слэшем ('/Test/'), а интерфейс

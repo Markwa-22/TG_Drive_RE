@@ -1778,18 +1778,16 @@ async function build_move_picker(){
 
 		const options = [];
 		options.push({value: "/", label: "/  (" + main_text("move_root", "корень") + ")"});
-		for (let i = 0; i < folders.length && i < 30; i++){
-			const base = "/" + folders[i] + "/";
-			options.push({value: base, label: folders[i]});
-			try{
-				const inner = await eel.build_path(base)();
-				const sub = (inner && inner['folders']) ? inner['folders'].filter(function(f){return f != "";}) : [];
-				for (let j = 0; j < sub.length && j < 20; j++){
-					options.push({value: base + sub[j] + "/", label: "      " + sub[j]});
-				}
-			}
-			catch(e){}
-		}
+
+		/* Полное дерево папок: любой уровень вложенности (а не только 2 уровня) */
+		let tree = [];
+		try{tree = await eel.get_folder_tree()() || [];}catch(e){tree = [];}
+		tree.forEach(function(full_path){
+			if (full_path == current){return;}
+			const parts = full_path.replace(/^\/+|\/+$/g, "").split("/");
+			const depth = parts.length - 1;
+			options.push({value: full_path, label: "      ".repeat(depth) + parts[parts.length - 1]});
+		});
 
 		select.innerHTML = "";
 		const placeholder = document.createElement('option');
