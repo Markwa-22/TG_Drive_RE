@@ -79,7 +79,10 @@ Windows launchers:
 | `tgdrive.bat` | CLI remote control for the upload queue (`tgdrive status`, `add-folder`, `jobs`, …) |
 | `reset_settings.bat` | deletes `config.ini`, `TelegramCloud.session`, `settings.json` |
 
-Or manually: `python main.py`. Every launcher prefers `.venv` when that folder exists and
+Or manually: `python main.py`.
+The `.githooks/commit-msg` hook rejects commit messages that contain personal
+paths from `path.bd`. Enable it with `git config core.hooksPath .githooks`.
+ Every launcher prefers `.venv` when that folder exists and
 falls back to the system Python otherwise, so both setups work. `.venv/` is in
 `.gitignore` and is never published.
 

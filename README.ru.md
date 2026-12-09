@@ -80,7 +80,10 @@ python -m venv .venv                                  # необязательн
 | `test_connection.bat` | показывает аккаунт, статус Premium и лимиты загрузки |
 | `reset_settings.bat` | удаляет `config.ini`, `TelegramCloud.session`, `settings.json` |
 
-Либо вручную: `python main.py`. Любой батник предпочитает `.venv`, если эта папка есть,
+Либо вручную: `python main.py`.
+Хук `.githooks/commit-msg` не даёт закоммитить сообщение с личными путями из `path.bd`.
+Включить: `git config core.hooksPath .githooks`.
+ Любой батник предпочитает `.venv`, если эта папка есть,
 и иначе работает с системным Python — оба варианта совместимы. Папка `.venv` указана в
 `.gitignore` и никогда не публикуется.
 
