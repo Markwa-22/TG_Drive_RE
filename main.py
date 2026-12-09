@@ -2052,12 +2052,39 @@ def cancel_upload():
 	return True
 
 
+def folder_exists_in_cloud(target):
+	"""Есть ли такая папка в облаке (по записям path.bd с завершающим слэшем)."""
+	if not target or target == "/":
+		return True
+	wanted = target if target.endswith("/") else target + "/"
+	try:
+		with open('path.bd', 'r', encoding='utf-8') as file:
+			for line in file:
+				line = line.strip()
+				if not line:
+					continue
+				try:
+					obj = json.loads(line)
+				except Exception:
+					continue
+				if obj[0] == wanted:
+					return True
+	except Exception:
+		return False
+	return False
+
+
 @eel.expose
 def queue_add(paths, target, kind=KIND_UPLOAD, source="ui"):
 	"""Добавить пути в очередь. Каждый путь — отдельное задание."""
 	if isinstance(paths, str):
 		paths = [paths]
 	target = norm_target(target) if kind == KIND_UPLOAD else target
+	if kind == KIND_UPLOAD and not folder_exists_in_cloud(target):
+		raise ValueError(
+			f"папка «{target}» не существует в облаке. Посмотрите существующие (tgdrive ls) "
+			f"или создайте её заранее (tgdrive mkdir \"{target}\")."
+		)
 	added = []
 	for item in paths:
 		size = None

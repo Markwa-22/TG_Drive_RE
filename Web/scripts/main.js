@@ -2160,7 +2160,15 @@ function queue_current_path(){
 
 async function queue_add_paths(paths){
 	if (!paths || paths.length === 0){return 0;}
-	const result = await eel.queue_add(paths, queue_current_path(), "upload", "ui")();
+	let result = [];
+	try{
+		result = await eel.queue_add(paths, queue_current_path(), "upload", "ui")();
+	}
+	catch(e){
+		const text = (e && e.message) ? e.message : String(e);
+		try{Warning(main_text("queue_add_error", "Не удалось добавить в очередь: ") + text);}catch(err){}
+		return 0;
+	}
 	queue_schedule_refresh(0);
 	return (result || []).length;
 }

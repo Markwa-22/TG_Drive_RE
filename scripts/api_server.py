@@ -137,6 +137,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._send({"ok": True, "data": result})
         except ApiError as exc:
             self._send({"ok": False, "error": str(exc)}, exc.code)
+        except ValueError as exc:
+            self._send({"ok": False, "error": str(exc)}, 400)
         except Exception as exc:
             self._send({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, 500)
 
