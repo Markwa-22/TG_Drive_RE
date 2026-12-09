@@ -1587,6 +1587,8 @@ async function load_lang(){
 		document.getElementById("temp_folder_choose").innerHTML = LANGUAGES[global_lang].main.temp_folder_choose
 		document.getElementById("temp_folder_reset").innerHTML = LANGUAGES[global_lang].main.reset
 		document.getElementById("temp_folder_default").innerHTML = LANGUAGES[global_lang].main.temp_folder_default
+		/* строки очереди и связанных настроек */
+		queue_apply_lang();
 		/* уже нарисованные значки 📁/📦 — обновляем подсказки под новый язык */
 		document.querySelectorAll('.entry_badges').forEach(function(b){
 			b.title = badge_title_for(b.innerHTML);
@@ -1916,6 +1918,21 @@ let queue_dock_open = false;
 let queue_refresh_timer = null;
 let queue_last_jobs = [];
 
+/* Перевод строк очереди: ключ из LANGUAGES[global_lang].main, иначе — русский фолбэк */
+function QL(key, fallback){
+	try{
+		const pack = LANGUAGES[global_lang] && LANGUAGES[global_lang].main;
+		if (pack && pack[key]){return pack[key];}
+	}catch(e){}
+	return (fallback === undefined) ? key : fallback;
+}
+
+function QL_units(){
+	return (global_lang === "EN")
+		? ["B", "KB", "MB", "GB", "TB"]
+		: ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+}
+
 function toggle_queue_dock(force){
 	const dock = document.getElementById('queueDock');
 	if (!dock){return;}
@@ -1934,7 +1951,7 @@ function toggle_queue_dock(force){
 
 function queue_size_text(bytes){
 	if (!bytes){return "";}
-	const units = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+	const units = QL_units();
 	let value = bytes;
 	let unit = 0;
 	while (value >= 1024 && unit < units.length - 1){value /= 1024; unit += 1;}
@@ -1944,19 +1961,20 @@ function queue_size_text(bytes){
 function queue_eta_text(seconds){
 	if (!seconds){return "";}
 	seconds = Math.round(seconds);
-	if (seconds < 60){return seconds + " с";}
-	if (seconds < 3600){return Math.round(seconds / 60) + " мин";}
-	return Math.floor(seconds / 3600) + " ч " + Math.round((seconds % 3600) / 60) + " мин";
+	const en = (global_lang === "EN");
+	if (seconds < 60){return seconds + (en ? " s" : " с");}
+	if (seconds < 3600){return Math.round(seconds / 60) + (en ? " min" : " мин");}
+	return Math.floor(seconds / 3600) + (en ? " h " : " ч ") + Math.round((seconds % 3600) / 60) + (en ? " min" : " мин");
 }
 
 function queue_status_text(status){
 	const map = {
-		queued: "в очереди",
-		running: "в работе",
-		done: "готово",
-		skipped: "пропущено",
-		failed: "ошибка",
-		canceled: "остановлено"
+		queued: QL('queue_status_queued', "в очереди"),
+		running: QL('queue_status_running', "в работе"),
+		done: QL('queue_status_done', "готово"),
+		skipped: QL('queue_status_skipped', "пропущено"),
+		failed: QL('queue_status_failed', "ошибка"),
+		canceled: QL('queue_status_canceled', "остановлено")
 	};
 	return map[status] || status;
 }
@@ -2006,23 +2024,27 @@ function queue_render_summary(summary){
 	let html = "";
 	if (current){
 		const size = queue_size_text(current.size);
-		html += "<div><b>" + (current.kind === 'download' ? "Скачивается" : "Загружается") + ":</b> "
+		const verb = (current.kind === 'download')
+			? QL('queue_downloading', "Скачивается")
+			: QL('queue_uploading', "Загружается");
+		html += "<div><b>" + verb + ":</b> "
 			+ (current.name || "") + (size ? " (" + size + ")" : "") + "</div>";
-		html += "<div>Прогресс: <b>" + Math.round(current.progress || 0) + "%</b>"
-			+ (current.eta ? " · осталось ~" + queue_eta_text(current.eta) : "") + "</div>";
+		html += "<div>" + QL('queue_progress', "Прогресс") + ": <b>" + Math.round(current.progress || 0) + "%</b>"
+			+ (current.eta ? " · " + QL('queue_left', "осталось") + " ~" + queue_eta_text(current.eta) : "") + "</div>";
 	}
 	else{
-		html += "<div>" + ((summary && summary.paused) ? "Очередь на паузе" : "Очередь свободна") + "</div>";
+		html += "<div>" + ((summary && summary.paused) ? QL('queue_paused', "Очередь на паузе") : QL('queue_free', "Очередь свободна")) + "</div>";
 	}
 	const queued = counts.queued || 0;
 	const done = counts.done || 0;
 	const failed = counts.failed || 0;
-	html += "<div>В очереди: <b>" + queued + "</b> · готово: <b>" + done + "</b>"
-		+ (failed ? " · с ошибкой: <b>" + failed + "</b>" : "") + "</div>";
+	html += "<div>" + QL('queue_in_queue', "В очереди") + ": <b>" + queued + "</b> · "
+		+ QL('queue_done_count', "готово") + ": <b>" + done + "</b>"
+		+ (failed ? " · " + QL('queue_failed_count', "с ошибкой") + ": <b>" + failed + "</b>" : "") + "</div>";
 	box.innerHTML = html;
 
 	if (btn){
-		btn.innerHTML = (summary && summary.paused) ? "Продолжить" : "Пауза";
+		btn.innerHTML = (summary && summary.paused) ? QL('queue_resume', "Продолжить") : QL('queue_pause', "Пауза");
 	}
 }
 
@@ -2040,7 +2062,7 @@ function queue_render(jobs){
 	const visible = ongoing.concat(finished.slice(-30));
 
 	if (visible.length === 0){
-		list.innerHTML = "<div class='queue-summary'>Пока пусто. Добавьте файлы или папки — они встанут в очередь.</div>";
+		list.innerHTML = "<div class='queue-summary'>" + QL('queue_empty', "Пока пусто. Добавьте файлы или папки — они встанут в очередь.") + "</div>";
 		return;
 	}
 
@@ -2098,14 +2120,14 @@ function queue_build_item(job){
 	actions.className = 'queue-item-actions';
 
 	if (job.status === 'queued'){
-		actions.appendChild(queue_make_action("Выше", function(){eel.queue_move_up(job.id)().then(queue_refresh);}));
-		actions.appendChild(queue_make_action("Убрать", function(){eel.queue_remove(job.id)().then(queue_refresh);}));
+		actions.appendChild(queue_make_action(QL('queue_action_up', "Выше"), function(){eel.queue_move_up(job.id)().then(queue_refresh);}));
+		actions.appendChild(queue_make_action(QL('queue_action_remove', "Убрать"), function(){eel.queue_remove(job.id)().then(queue_refresh);}));
 	}
 	if (job.status === 'failed' || job.status === 'canceled' || job.status === 'skipped'){
-		actions.appendChild(queue_make_action("Повторить", function(){eel.queue_retry(job.id)().then(queue_refresh);}));
+		actions.appendChild(queue_make_action(QL('queue_action_retry', "Повторить"), function(){eel.queue_retry(job.id)().then(queue_refresh);}));
 	}
 	if (job.status === 'done' || job.status === 'failed' || job.status === 'skipped' || job.status === 'canceled'){
-		actions.appendChild(queue_make_action("Скрыть", function(){
+		actions.appendChild(queue_make_action(QL('queue_action_hide', "Скрыть"), function(){
 			eel.queue_hide(job.id)().then(queue_refresh);
 		}));
 	}
@@ -2179,7 +2201,7 @@ async function queue_add_multi(){
 
 function notify_queue_added(count){
 	try{
-		Warning("В очередь добавлено: " + count);
+		Warning(QL('queue_added_prefix', "В очередь добавлено: ") + count);
 	}catch(e){}
 }
 
@@ -2259,6 +2281,59 @@ async function notify_saved_switch(){
 		box.checked = !!value;
 	}
 	catch(e){}
+}
+
+/* Тексты панели очереди и связанных настроек под текущий язык */
+function queue_apply_lang(){
+	const set = function(id, text){
+		const el = document.getElementById(id);
+		if (el && text){el.innerHTML = text;}
+	};
+	const setTitle = function(id, text){
+		const el = document.getElementById(id);
+		if (el && text){el.title = text;}
+	};
+
+	setTitle('queue_button', QL('queue_badge_hint', "Очередь загрузок"));
+	set('queue_dock_title', QL('queue_title', "Очередь загрузок"));
+	setTitle('queue_close_btn', QL('queue_close', "Закрыть"));
+	set('queue_pause_btn', QL('queue_pause', "Пауза"));
+	set('queue_stop_btn', QL('queue_stop', "Стоп"));
+	set('queue_clear_btn', QL('queue_clear', "Очистить"));
+
+	set('queue_add_files_btn', QL('queue_add_files', "+ файлы"));
+	setTitle('queue_add_files_btn', QL('queue_add_files_hint', "Добавить файлы в текущую папку"));
+	set('queue_add_folder_btn', QL('queue_add_folder', "+ папка"));
+	setTitle('queue_add_folder_btn', QL('queue_add_folder_hint', "Добавить папку (одним архивом)"));
+	set('queue_add_multi_btn', QL('queue_add_multi', "+ выборочно"));
+	setTitle('queue_add_multi_btn', QL('queue_add_multi_hint', "Выбрать несколько файлов и папок"));
+	set('queue_add_list_btn', QL('queue_add_list', "+ список"));
+	setTitle('queue_add_list_btn', QL('queue_add_list_hint', "Вставить список путей"));
+
+	set('paths_title', QL('queue_paths_title', "Пути для очереди"));
+	set('paths_hint', QL('queue_paths_hint', "По одному пути в строке."));
+	set('paths_cancel_btn', QL('queue_paths_cancel', "Отмена"));
+	set('paths_add_btn', QL('queue_paths_add', "В очередь"));
+
+	set('notify_saved_text', QL('notify_saved', "Уведомления в «Избранное»"));
+	setTitle('notify_saved_title', QL('notify_saved_hint', ""));
+
+	set('folder_compression_text', QL('folder_compression', "Сжатие папок:"));
+	set('folder_compression_hint', QL('folder_compression_hint', ""));
+
+	const select = document.getElementById('folder_compression_select');
+	if (select){
+		const labels = {
+			fast: QL('folder_compression_fast', "Быстрое (рекомендуется)"),
+			max: QL('folder_compression_max', "Максимальное"),
+			store: QL('folder_compression_store', "Без сжатия")
+		};
+		Array.prototype.forEach.call(select.options, function(option){
+			if (labels[option.value]){option.textContent = labels[option.value];}
+		});
+	}
+
+	try{queue_refresh();}catch(e){}
 }
 
 async function queue_init(){

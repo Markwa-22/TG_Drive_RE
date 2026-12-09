@@ -98,23 +98,23 @@
 	<!-- ===================== ОЧЕРЕДЬ ЗАГРУЗОК (правый выдвижной док) ===================== -->
 	<aside class="queue-dock" id="queueDock" aria-hidden="true">
 		<div class="queue-dock-head">
-			<span class="queue-dock-title">Очередь</span>
-			<button type="button" class="queue-dock-close" onclick="toggle_queue_dock();" title="Закрыть">&times;</button>
+			<span class="queue-dock-title" id="queue_dock_title">Очередь</span>
+			<button type="button" class="queue-dock-close" id="queue_close_btn" onclick="toggle_queue_dock();" title="Закрыть">&times;</button>
 		</div>
 
 		<div class="queue-summary" id="queueSummary">—</div>
 
 		<div class="queue-actions">
 			<button type="button" class="queue-btn" id="queue_pause_btn" onclick="queue_pause_toggle();">Пауза</button>
-			<button type="button" class="queue-btn queue-btn-danger" onclick="queue_stop_click();">Стоп</button>
-			<button type="button" class="queue-btn" onclick="queue_clear_click();">Очистить</button>
+			<button type="button" class="queue-btn queue-btn-danger" id="queue_stop_btn" onclick="queue_stop_click();">Стоп</button>
+			<button type="button" class="queue-btn" id="queue_clear_btn" onclick="queue_clear_click();">Очистить</button>
 		</div>
 
 		<div class="queue-add">
-			<button type="button" class="queue-btn queue-btn-add" onclick="queue_add_files();" title="Добавить файлы в текущую папку">+ файлы</button>
-			<button type="button" class="queue-btn queue-btn-add" onclick="queue_add_folder();" title="Добавить папку (одним архивом)">+ папка</button>
-			<button type="button" class="queue-btn queue-btn-add" onclick="queue_add_multi();" title="Выбрать несколько файлов и папок">+ выборочно</button>
-			<button type="button" class="queue-btn queue-btn-add" onclick="show_paths_modal();" title="Вставить список путей">+ список</button>
+			<button type="button" class="queue-btn queue-btn-add" id="queue_add_files_btn" onclick="queue_add_files();" title="Добавить файлы в текущую папку">+ файлы</button>
+			<button type="button" class="queue-btn queue-btn-add" id="queue_add_folder_btn" onclick="queue_add_folder();" title="Добавить папку (одним архивом)">+ папка</button>
+			<button type="button" class="queue-btn queue-btn-add" id="queue_add_multi_btn" onclick="queue_add_multi();" title="Выбрать несколько файлов и папок">+ выборочно</button>
+			<button type="button" class="queue-btn queue-btn-add" id="queue_add_list_btn" onclick="show_paths_modal();" title="Вставить список путей">+ список</button>
 		</div>
 
 		<div class="queue-list" id="queueList"></div>
@@ -123,12 +123,12 @@
 	<!-- Модальное окно для вставки списка путей -->
 	<div id="paths_modal" style="display:none;">
 		<div class="paths_box">
-			<h3 class="paths_title">Пути для очереди</h3>
-			<p class="paths_hint">По одному пути в строке. Удобно вставлять из проводника: Shift + ПКМ → «Копировать как путь».</p>
+			<h3 class="paths_title" id="paths_title">Пути для очереди</h3>
+			<p class="paths_hint" id="paths_hint">По одному пути в строке. Удобно вставлять из проводника: Shift + ПКМ → «Копировать как путь».</p>
 			<textarea id="paths_input" spellcheck="false" placeholder="D:\Files\Game 1&#10;D:\Files\Game 2"></textarea>
 			<div class="paths_actions">
-				<button type="button" class="queue-btn" onclick="hide_paths_modal();">Отмена</button>
-				<button type="button" class="queue-btn queue-btn-add" onclick="submit_paths_modal();">В очередь</button>
+				<button type="button" class="queue-btn" id="paths_cancel_btn" onclick="hide_paths_modal();">Отмена</button>
+				<button type="button" class="queue-btn queue-btn-add" id="paths_add_btn" onclick="submit_paths_modal();">В очередь</button>
 			</div>
 		</div>
 	</div>
